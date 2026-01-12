@@ -1,0 +1,66 @@
+
++-------------------------------------------------+
+|               User Request (Input)              |
+|   e.g. "Buy 3 pairs of classic sunglasses"      |
++-------------------------------------------------+
+         |
+         v
++-------------------------------------------------+
+|             customer_service_agent()            |
++-------------------------------------------------+
+         |
+         |  1. OPTIONAL: Reseed DB (if reseed=True)
+         |     (inv_utils.create_inventory/transactions)
+         v
++-------------------------------------------------+
+|               generate_llm_code()               |
+|                                                 |
+|  [Inputs]                                       |
+|   - User Prompt                                 |
+|   - DB Schema (fields, types, examples)         |
+|                                                 |
+|  [Process]                                      |
+|   - Calls LLM (Gemini 1.5 Flash via SDK)        |
+|   - Request: "Plan by writing Python code"      |
++-------------------------------------------------+
+         |
+         |  Returns: Plan-as-Code (Str)
+         |  Content wrapped in <execute_python> tags
+         v
++-------------------------------------------------+
+|             execute_generated_code()            |
+|                                                 |
+|  [Inputs]                                       |
+|   - Full LLM Response                           |
+|   - Sandbox Helpers (Query, get_balance, etc.)  |
+|                                                 |
+|  [Process]                                      |
+|   1. Extract code from <execute_python>         |
+|   2. exec() in restricted namespace             |
+|                                                 |
+|       +---------------------------------+       |
+|       |  Generated Logic (The Plan)     |       |
+|       |                                 |       |
+|       |  1. Parse intent (Regex/Logic)  |       |
+|       |  2. Build TinyDB Query          |       |
+|       |  3. Search Inventory            |       |
+|       |  4. IF Mutate:                  |       |
+|       |     - Update Stock              |       |
+|       |     - Insert Transaction        |       |
+|       |  5. Set `answer_text` & STATUS  |       |
+|       +---------------------------------+       |
+|                                                 |
+|  [Outputs]                                      |
+|   - stdout logs                                 |
+|   - answer_text (User facing)                   |
+|   - DB State Changes                            |
++-------------------------------------------------+
+         |
+         v
++-------------------------------------------------+
+|                 Final Output                    |
+|                                                 |
+|  - Human-friendly Answer                        |
+|  - JSON Dumps: Inventory (Before/After)         |
+|  - JSON Dumps: Transactions (Before/After)      |
++-------------------------------------------------+
